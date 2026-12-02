@@ -27,6 +27,12 @@
     return `<div class="mini-allocation"><span>Project delivery · 80%</span><strong>${money(a[0])}</strong></div><div class="mini-allocation"><span>Coordination · 10%</span><strong>${money(a[1])}</strong></div><div class="mini-allocation"><span>VKF shared operations · 10%</span><strong>${money(a[2])}</strong></div>`;
   };
   const mail = (subject,body) => `mailto:contact@vkfoundations.org?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  const whatsapp = message => `https://wa.me/919743003942?text=${encodeURIComponent(message)}`;
+  function updateWhatsAppLinks(project,amount){
+    let message=project?`Hello VKF, I would like to discuss ${code(project)}: ${project.project}.`:'Hello VKF, I would like to know more about your project partnerships.';
+    if(project&&validAmount(amount))message+=` My intended contribution is ${money(Number(amount))}.`;
+    document.querySelectorAll('[data-whatsapp]').forEach(link=>{link.href=whatsapp(message);});
+  }
   function toast(text){
     const t=document.querySelector('#toast');t.textContent=text;t.classList.add('visible');
     clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('visible'),2600);
@@ -64,7 +70,7 @@
       </section>
       <section class="approach" id="approach" aria-labelledby="approach-title"><div class="wrap"><div class="section-heading"><div><div class="eyebrow">How partnership works</div><h2 id="approach-title" tabindex="-1">Your purpose. A plan. A next step.</h2></div><p>A project partnership brings the contribution, local delivery and progress review into one agreed plan.</p></div><div class="steps"><article class="step"><span class="step-num">01 / CHOOSE</span><h3>Start with a project.</h3><p>Pick the opportunity that fits your interests. Review the intended participants, funded inputs and proposed results.</p></article><article class="step"><span class="step-num">02 / ALIGN & SUPPORT</span><h3>Make the plan concrete.</h3><p>Confirm the project scope with VKF, choose your contribution and use VKF’s confirmed payment instructions when available.</p></article><article class="step"><span class="step-num">03 / REVIEW & REPEAT</span><h3>Build on what works.</h3><p>Agree progress reporting and review pilot evidence. Expand or renew support when delivery and continued demand justify the next cycle.</p></article></div></div></section>
       <section class="wrap allocation-band" aria-labelledby="allocation-title"><div><div class="eyebrow">Every contribution has a job</div><h2 id="allocation-title">Fund delivery.<br>Enable the work behind it.</h2><p>The proposed pilot allocation supports project inputs as well as the coordination and shared operations needed to deliver them.</p></div><div>${plannedSplit()}<div class="allocation-row"><span><i></i>Project delivery</span><strong>80%</strong></div><div class="allocation-row"><span><i></i>Coordination & monitoring</span><strong>10%</strong></div><div class="allocation-row"><span><i></i>VKF shared operations</span><strong>10%</strong></div><p class="allocation-help">A proposed planning allocation, subject to the final agreed project budget. Each project page shows the rupee amounts.</p></div></section>
-      <section class="wrap contact-section" id="contact"><div><div class="eyebrow">Let’s build the next opportunity</div><h2 tabindex="-1">Have a project or a place in mind?</h2><p>Talk with VKF about the scope, location and reporting you would like to support, or explore a portfolio partnership across several projects.</p></div><div class="contact-actions"><a class="button" href="mailto:contact@vkfoundations.org?subject=VKF%20project%20partnership">Connect with VKF <span aria-hidden="true">${icon('external')}</span></a><a class="button button-light" href="tel:+918041685705">Call 080 41685705</a></div></section>`;
+      <section class="wrap contact-section" id="contact"><div><div class="eyebrow">Let’s build the next opportunity</div><h2 tabindex="-1">Have a project or a place in mind?</h2><p>Talk with VKF about the scope, location and reporting you would like to support, or explore a portfolio partnership across several projects.</p></div><div class="contact-actions"><a class="button" href="mailto:contact@vkfoundations.org?subject=VKF%20project%20partnership">Connect with VKF <span aria-hidden="true">${icon('external')}</span></a><a class="button button-whatsapp" data-whatsapp href="https://wa.me/919743003942" target="_blank" rel="noopener noreferrer">WhatsApp VKF</a><a class="button button-light" href="tel:+919743003942">Call +91 9743003942</a></div></section>`;
     document.querySelector('#project-sort').value=state.sort;
     document.querySelector('#project-search').addEventListener('input',ev=>{state.search=ev.target.value;renderCards();});
     document.querySelector('#project-sort').addEventListener('change',ev=>{state.sort=ev.target.value;renderCards();});
@@ -132,16 +138,18 @@
     const hash=location.hash.slice(1)||'home';
     const [path,query='']=hash.split('?');
     const match=path.match(/^(project|payment)\/(\d+)$/);
+    const selectedProject=match?projects.find(p=>p.id===Number(match[2])):null;
     const home=['home','projects','approach','contact','main'].includes(path);
     document.querySelector('#site-nav').classList.remove('open');
     document.querySelector('.menu-toggle').setAttribute('aria-expanded','false');
     if(home){if(!['home','projects','approach','contact','main'].includes(previousRoute))renderHome();
       requestAnimationFrame(()=>{const target=document.getElementById(path==='main'?'home':path);target?.scrollIntoView({behavior:'instant',block:'start'});if(path!=='home')target?.querySelector('h2')?.focus({preventScroll:true});});
     }else if(match){
-      const p=projects.find(p=>p.id===Number(match[2]));
+      const p=selectedProject;
       if(!p){notFound();}else if(match[1]==='project'){renderProject(p);}else{renderPayment(p,query);}
       window.scrollTo({top:0,behavior:'instant'});main.querySelector('h1')?.focus({preventScroll:true});
     }else{notFound();}
+    updateWhatsAppLinks(selectedProject,match?.[1]==='payment'?new URLSearchParams(query).get('amount'):null);
     previousRoute=path;
   }
   function notFound(){document.title='Project not found | VKF';main.innerHTML='<section class="wrap not-found"><h1 tabindex="-1">Let’s find your project.</h1><p>This project link is unavailable. Explore the current portfolio.</p><a class="button" href="#projects">Explore all projects</a></section>';window.scrollTo(0,0);main.querySelector('h1').focus();}
