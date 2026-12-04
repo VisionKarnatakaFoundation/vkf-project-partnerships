@@ -58,3 +58,13 @@ This static website does not collect card or banking credentials, verify transac
 The existing private review site is at https://vkf-project-partnerships.abhilash1991.chatgpt.site.
 
 This repository places the deployable website at the repository root. If GitHub Pages is enabled later, select the default branch and `/ (root)` as the publishing source. `.nojekyll` keeps the static assets unchanged. Creating this repository does not enable public hosting or alter the Jute Cluster website.
+
+## Project reports
+
+Each of the 50 proposed pilots has an online report at `#report/PROJECT_ID` and a downloadable three-page PDF in `reports/`. The overview contribution form opens the report before payment. A selected amount is carried through the report and payment routes.
+
+`data.js` retains the portfolio scope and full pilot budget. `report-plans.js` adds the project-specific delivery-budget headings, milestone activities, evidence and risks. Budget shares in the first four rows must total 80%; coordination and shared operations are 10% each. All suballocations are indicative planning estimates. No verified operating history, sales or income is implied.
+
+After editing either content file, regenerate the PDFs locally with `python3 scripts/build-project-reports.py`. This optional maintenance script needs Node.js, Python packages `reportlab`, `pillow`, `pypdf`, and the Noto Sans TrueType fonts at the path in the script. These are maintenance tools only: the published website remains static and requires no runtime or build on the receiving host. Upload the regenerated `reports/` folder together with `report-plans.js`, `app.js`, `styles.css` and `index.html`.
+
+Keep web and PDF versions aligned. Confirm all 50 report links and PDF files are present after deployment. Current contact remains +91 9743003942, with project-aware WhatsApp links.
