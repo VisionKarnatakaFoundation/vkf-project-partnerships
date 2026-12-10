@@ -2,6 +2,7 @@
    Set verified to true only after the account/QR and payee name are checked.
    No payment completion is inferred or confirmed by this static website. */
 window.VKFPayments = {
+  apiBaseUrl: '',
   verified: false,
   qrImage: null,
   qrPayeeName: null,
