@@ -4,7 +4,10 @@
 window.VKFPayments = {
   apiBaseUrl: '',
   paymentButtons: {
-    1: 'pl_U9V7LaPMM8UGnX'
+    1: 'pl_U9V7LaPMM8UGnX',
+    2: 'pl_UAhRt2ZBOzcahj',
+    3: 'pl_U9q7GQVlMDMnqm',
+    4: 'pl_UAhq69caaweXoM'
   },
   verified: false,
   qrImage: null,
