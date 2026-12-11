@@ -67,4 +67,8 @@ body.modal-open{overflow:hidden}
 .donor-saved-summary>div:last-child{border-bottom:0;padding-bottom:0}
 .donor-saved-summary span{color:var(--muted)}
 .donor-saved-summary strong{font-weight:650;text-align:right;word-break:break-word}
+.hosted-payment-wrap{margin-top:18px;padding-top:16px;border-top:1px solid var(--line);text-align:center}
+.hosted-payment-label{font-size:10px;font-weight:650;color:var(--muted);margin-bottom:10px;letter-spacing:.2px}
+.hosted-payment-slot{display:flex;justify-content:center;align-items:center;min-height:46px}
+.hosted-payment-form{display:inline-flex;justify-content:center}
 @media(max-width:650px){.razorpay-summary-strip,.donor-payment-meta,.donor-field-row{grid-template-columns:1fr}.donor-modal{padding:20px}}

@@ -9,22 +9,29 @@ const crypto = require('node:crypto');
 const { createApp } = require('../src/server');
 const { createPaymentService } = require('../src/razorpay');
 const { loadConfig } = require('../src/config');
+const { buildDonationEmail } = require('../src/mailer');
 
-async function startTestServer() {
+async function startTestServer(customMailTransport = null) {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vkf-test-'));
   const localDbPath = path.join(tmpDir, 'donations.json');
 
-  const { app } = createApp({
-    PORT: '0',
-    RAZORPAY_KEY_ID: '',
-    RAZORPAY_KEY_SECRET: '',
-    RAZORPAY_SIMULATION_MODE: 'true',
-    SUPABASE_PROJECT_ID: '',
-    SUPABASE_URL: '',
-    SUPABASE_SERVICE_ROLE_KEY: '',
-    ALLOW_LOCAL_DB_FALLBACK: 'true',
-    LOCAL_DB_PATH: localDbPath
-  });
+  const { app } = createApp(
+    {
+      PORT: '0',
+      RAZORPAY_KEY_ID: '',
+      RAZORPAY_KEY_SECRET: '',
+      RAZORPAY_SIMULATION_MODE: 'true',
+      SUPABASE_PROJECT_ID: '',
+      SUPABASE_URL: '',
+      SUPABASE_SERVICE_ROLE_KEY: '',
+      ALLOW_LOCAL_DB_FALLBACK: 'true',
+      LOCAL_DB_PATH: localDbPath,
+      SMTP_USER: 'contact@vkfoundations.org',
+      SMTP_PASS: 'test-app-password',
+      SMTP_FROM_NAME: 'Vision Karnataka Foundation'
+    },
+    { customMailTransport }
+  );
 
   const server = await new Promise((resolve) => {
     const s = app.listen(0, '127.0.0.1', () => resolve(s));
@@ -45,8 +52,16 @@ async function startTestServer() {
   };
 }
 
-test('VKF donation backend full order -> verify -> donor details flow', async (t) => {
-  const ctx = await startTestServer();
+test('VKF donation backend full order -> verify -> donor details -> automated email flow', async (t) => {
+  const sentEmails = [];
+  const mockTransport = {
+    verify: async () => true,
+    sendMail: async (mailOptions) => {
+      sentEmails.push(mailOptions);
+      return { messageId: '<test-msg-1@vkfoundations.org>' };
+    }
+  };
+  const ctx = await startTestServer(mockTransport);
   t.after(ctx.cleanup);
 
   // 1. Health & security headers + CORS check
@@ -205,11 +220,19 @@ test('VKF donation backend full order -> verify -> donor details flow', async (t
   assert.equal(saveRes.status, 200);
   const saved = await saveRes.json();
   assert.equal(saved.saved, true);
+  assert.equal(saved.emailSent, true);
   assert.equal(saved.donation.donorName, 'Asha Rao');
   assert.equal(saved.donation.donorEmail, 'asha@example.com');
   assert.equal(saved.donation.companyName, 'Karnataka Social Ventures Pvt Ltd');
   assert.equal(saved.donation.projectCode, 'VKF-01');
   assert.equal(saved.donation.amountInr, 5000);
+
+  assert.equal(sentEmails.length, 1);
+  assert.equal(sentEmails[0].to, 'asha@example.com');
+  assert.match(sentEmails[0].from, /contact@vkfoundations\.org/);
+  assert.match(sentEmails[0].subject, /VKF-01/);
+  assert.match(sentEmails[0].html, /Karnataka Social Ventures Pvt Ltd/);
+  assert.match(sentEmails[0].text, /5,000/);
 
   // 9. Prevent overwriting already-submitted donor details
   const overwriteRes = await fetch(`${ctx.baseUrl}/api/donations/donor-details`, {
@@ -267,4 +290,65 @@ test('Razorpay HMAC-SHA256 verification works for real key secret', () => {
     }),
     false
   );
+});
+
+test('Donation saves cleanly even if SMTP fails, and email HTML escapes user input', async (t) => {
+  const failingTransport = {
+    verify: async () => true,
+    sendMail: async () => {
+      throw new Error('SMTP auth failed');
+    }
+  };
+  const ctx = await startTestServer(failingTransport);
+  t.after(ctx.cleanup);
+
+  const order = await (
+    await fetch(`${ctx.baseUrl}/api/orders`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ projectId: 2, amount: 2000 })
+    })
+  ).json();
+
+  const sim = await (
+    await fetch(`${ctx.baseUrl}/api/payments/simulate-success`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ orderId: order.orderId })
+    })
+  ).json();
+
+  const ver = await (
+    await fetch(`${ctx.baseUrl}/api/payments/verify`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(sim)
+    })
+  ).json();
+
+  const saveRes = await fetch(`${ctx.baseUrl}/api/donations/donor-details`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      orderId: ver.orderId,
+      paymentId: ver.paymentId,
+      submissionToken: ver.submissionToken,
+      name: 'Meera <script>alert(1)</script>',
+      phone: '+91 9876543210',
+      email: 'meera@example.com'
+    })
+  });
+  assert.equal(saveRes.status, 200);
+  const saved = await saveRes.json();
+  assert.equal(saved.saved, true);
+  assert.equal(saved.emailSent, false);
+
+  const email = buildDonationEmail({
+    ...saved.donation,
+    allocationDirectInr: 1600,
+    allocationCoordinationInr: 200,
+    allocationOpexInr: 200
+  });
+  assert.ok(!email.html.includes('<script>'));
+  assert.ok(email.html.includes('&lt;script&gt;'));
 });

@@ -50,6 +50,21 @@ function loadConfig(overrides = {}) {
     .map((s) => s.trim())
     .filter(Boolean);
 
+  const smtpHost = (env.SMTP_HOST || 'smtp.zoho.in').trim();
+  const smtpPort = Number(env.SMTP_PORT) || 465;
+  const smtpSecure =
+    env.SMTP_SECURE !== undefined && env.SMTP_SECURE !== ''
+      ? String(env.SMTP_SECURE).toLowerCase() === 'true'
+      : smtpPort === 465;
+  const smtpUser = (env.SMTP_USER || '').trim();
+  const smtpPass = (env.SMTP_PASS || '').trim();
+  const smtpFromName = (
+    env.SMTP_FROM_NAME || 'Vision Karnataka Foundation'
+  ).trim();
+  const smtpFromEmail = (env.SMTP_FROM_EMAIL || smtpUser).trim();
+  const smtpBcc = (env.SMTP_BCC || '').trim();
+  const smtpConfigured = Boolean(smtpHost && smtpUser && smtpPass);
+
   return {
     port: Number(env.PORT) || 8000,
     nodeEnv: env.NODE_ENV || 'development',
@@ -63,6 +78,15 @@ function loadConfig(overrides = {}) {
     supabaseKey,
     supabaseConfigured,
     allowLocalFallback,
+    smtpHost,
+    smtpPort,
+    smtpSecure,
+    smtpUser,
+    smtpPass,
+    smtpFromName,
+    smtpFromEmail,
+    smtpBcc,
+    smtpConfigured,
     localDbPath:
       env.LOCAL_DB_PATH ||
       path.resolve(__dirname, '..', 'data', 'local-donations.json'),

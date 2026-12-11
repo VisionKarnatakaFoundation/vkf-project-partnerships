@@ -111,6 +111,17 @@
     document.querySelectorAll('[data-amount]').forEach(b=>b.addEventListener('click',()=>{input.value=b.dataset.amount;update();}));
     document.querySelector('#full-pilot').addEventListener('click',()=>{input.value=p.ask;update();});
     document.querySelector('#contribution-form').addEventListener('submit',ev=>{ev.preventDefault();const value=Number(input.value);if(!input.value.trim()||!validAmount(value)){input.setAttribute('aria-invalid','true');document.querySelector('#amount-error').textContent='Minimum contribution is ₹1,000. Enter an amount from ₹1,000 to ₹10 crore, with up to two decimal places.';input.focus();return;}amounts[p.id]=value;location.hash=`report/${p.id}?amount=${encodeURIComponent(value)}`;});
+    const hostedButtonId=config.paymentButtons?.[p.id];
+    if(hostedButtonId){
+      const summaryInner=document.querySelector('.details-summary .summary-inner');
+      if(summaryInner){
+        const quickBox=document.createElement('div');
+        quickBox.className='hosted-payment-wrap';
+        quickBox.innerHTML=`<p class="hosted-payment-label">Or donate directly online · ${code(p)}</p><div class="hosted-payment-slot"></div>`;
+        summaryInner.appendChild(quickBox);
+        mountHostedPaymentButton(quickBox.querySelector('.hosted-payment-slot'),hostedButtonId);
+      }
+    }
   }
   function renderReport(p,query){
     const r=reports.projects.find(item=>item.id===p.id),c=reports.common;
@@ -163,6 +174,18 @@
       throw err;
     }
     return payload;
+  }
+  function mountHostedPaymentButton(container,buttonId){
+    if(!container||!buttonId)return;
+    container.innerHTML='';
+    const form=document.createElement('form');
+    form.className='hosted-payment-form';
+    const script=document.createElement('script');
+    script.src='https://checkout.razorpay.com/v1/payment-button.js';
+    script.setAttribute('data-payment_button_id',buttonId);
+    script.async=true;
+    form.appendChild(script);
+    container.appendChild(form);
   }
   function ensureRazorpayLoaded(){
     if(window.Razorpay)return Promise.resolve(window.Razorpay);
@@ -290,7 +313,7 @@
           <div class="donor-modal-head">
             <span class="tag">${icon('check')}Details saved</span>
             <h2 id="donor-modal-title" tabindex="-1">Thank you, ${e(d.donorName)}.</h2>
-            <p>Your contribution and contact details have been recorded for <strong>${e(d.projectCode)} · ${e(d.projectTitle)}</strong>.</p>
+            <p>Your contribution and contact details have been recorded for <strong>${e(d.projectCode)} · ${e(d.projectTitle)}</strong>.${saved.emailSent?` A confirmation email has been sent to <strong>${e(d.donorEmail)}</strong>.`:''}</p>
           </div>
           <div class="donor-saved-summary">
             <div><span>Contribution</span><strong>${money(d.amountInr)}</strong></div>
@@ -335,6 +358,7 @@
     const amount=Number(raw);amounts[p.id]=amount;
     const status=paymentStatus();
     const theme=themeFor(p);
+    const hostedButtonId=config.paymentButtons?.[p.id];
     document.title=`Support ${p.title} | VKF Payment`;
     const requestMail=mail(`Payment instructions requested: ${code(p)}`,`Hello VKF,\n\nI would like to support the following proposed project:\n${code(p)}: ${p.project}\nIntended contribution: ${money(amount)}\n\nPlease confirm the project scope and send VKF's institutional QR or bank details.\n\nName / organisation:\nContact number:\n`);
     const acknowledgementMail=mail(`Transfer reference: ${code(p)}`,`Hello VKF,\n\nProject: ${code(p)} — ${p.project}\nTransfer amount: ${money(amount)}\n\nBank / UPI transfer reference (UTR):\nTransfer date:\nName / organisation:\nReceipt email:\n\nPlease reconcile this transfer and confirm the project allocation.\n`);
@@ -343,7 +367,7 @@
         <div class="razorpay-header">
           <span class="tag">${icon('shield')}Secure online checkout</span>
           <h2>Pay ${money(amount)} online</h2>
-          <p>Your contribution order is prepared for <strong>${code(p)} · ${e(p.title)}</strong> (${e(theme.label)}). After payment succeeds, a short form will open to record your name, phone, email, and company name (if applicable).</p>
+          <p>${hostedButtonId?`Use the secure online donation button below for <strong>${code(p)} · ${e(p.title)}</strong> (${e(theme.label)}).`:`Your contribution order is prepared for <strong>${code(p)} · ${e(p.title)}</strong> (${e(theme.label)}). After payment succeeds, a short form will open to record your name, phone, email, and company name (if applicable).`}</p>
         </div>
         <div class="razorpay-summary-strip">
           <div><small>Project type</small><strong>${e(theme.label)}</strong></div>
@@ -352,10 +376,10 @@
         </div>
         <div id="razorpay-status" class="razorpay-status" aria-live="polite"></div>
         <div id="razorpay-actions">
-          <button type="button" class="button button-wide" id="rzp-pay-btn">Proceed to pay ${money(amount)} ${icon('arrow')}</button>
+          ${hostedButtonId?'<div id="hosted-payment-container" class="hosted-payment-slot"></div>':`<button type="button" class="button button-wide" id="rzp-pay-btn">Proceed to pay ${money(amount)} ${icon('arrow')}</button>`}
         </div>
         <div id="razorpay-sim-panel" class="sim-panel" hidden></div>
-        <p class="input-help" style="margin-top:14px">Supports UPI, cards, netbanking and wallets. Payment verification is performed securely on the server before saving your record.</p>
+        <p class="input-help" style="margin-top:14px">${hostedButtonId?'Supports UPI, cards, netbanking and wallets through the secure payment gateway.':'Supports UPI, cards, netbanking and wallets. Payment verification is performed securely on the server before saving your record.'}</p>
       </div>`;
     const pendingQR=`<div class="payment-awaiting"><div class="awaiting-symbol">${icon('clock')}</div><span class="tag">Payment instructions pending</span><h2>VKF’s payment QR will appear here.</h2><p>The QR code will be published once VKF confirms its receiving details. Contact the team to confirm the project and request payment instructions.</p><a class="button button-light" href="${requestMail}">Request payment instructions <span aria-hidden="true">${icon('external')}</span></a></div>`;
     const qr=status.qrReady?`<div class="payment-awaiting"><h2>Scan with your UPI app</h2><img class="qr-image" src="${e(config.qrImage)}" alt="VKF payment QR code"><p class="qr-payee">Payee: ${e(config.qrPayeeName)}</p><p>Contribution: <strong>${money(amount)}</strong><br>Project reference: <strong>${code(p)}</strong><br>Check the payee name and amount in your payment app before confirming.</p></div>`:pendingQR;
@@ -367,6 +391,11 @@
     tabs.forEach((tab,index)=>{tab.addEventListener('click',()=>activate(tab));tab.addEventListener('keydown',ev=>{if(['ArrowLeft','ArrowRight','Home','End'].includes(ev.key)){ev.preventDefault();const next=ev.key==='Home'?tabs[0]:ev.key==='End'?tabs.at(-1):tabs[(index+1)%tabs.length];activate(next);next.focus();}});});
     document.querySelector('#copy-reference').addEventListener('click',()=>copyText(code(p)));
     document.querySelectorAll('.copy-bank').forEach(b=>b.addEventListener('click',()=>copyText(config.bank[b.dataset.field])));
+
+    if(hostedButtonId){
+      mountHostedPaymentButton(document.querySelector('#hosted-payment-container'),hostedButtonId);
+      return;
+    }
 
     const payBtn=document.querySelector('#rzp-pay-btn');
     const statusBox=document.querySelector('#razorpay-status');

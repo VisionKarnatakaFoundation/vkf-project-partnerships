@@ -3,6 +3,9 @@
    No payment completion is inferred or confirmed by this static website. */
 window.VKFPayments = {
   apiBaseUrl: '',
+  paymentButtons: {
+    1: 'pl_U9V7LaPMM8UGnX'
+  },
   verified: false,
   qrImage: null,
   qrPayeeName: null,

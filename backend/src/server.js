@@ -12,6 +12,7 @@ const {
 } = require('./catalog');
 const { createDonationRepository } = require('./db');
 const { createPaymentService } = require('./razorpay');
+const { createMailerService } = require('./mailer');
 
 function validateDonorInput(body) {
   const errors = {};
@@ -50,11 +51,12 @@ function validateDonorInput(body) {
   };
 }
 
-function createApp(configOverrides = {}) {
+function createApp(configOverrides = {}, options = {}) {
   const config = loadConfig(configOverrides);
   const catalog = loadCatalog();
   const repo = createDonationRepository(config);
   const payments = createPaymentService(config);
+  const mailer = createMailerService(config, options.customMailTransport || null);
 
   const app = express();
   app.disable('x-powered-by');
@@ -82,6 +84,7 @@ function createApp(configOverrides = {}) {
           : 'unconfigured',
       supabaseConfigured: config.supabaseConfigured,
       storageMode: repo.storageMode,
+      emailConfigured: mailer.enabled,
       projectCount: catalog.projects.length
     });
   });
@@ -350,22 +353,49 @@ function createApp(configOverrides = {}) {
         });
       }
 
+      const donationPayload = {
+        id: saved.id,
+        orderId: saved.razorpay_order_id,
+        paymentId: saved.razorpay_payment_id,
+        projectCode: saved.project_code,
+        projectTitle: saved.project_title,
+        projectTheme: saved.project_theme_label,
+        amountInr: Number(saved.amount_inr),
+        allocationDirectInr: Number(saved.allocation_direct_inr),
+        allocationCoordinationInr: Number(saved.allocation_coordination_inr),
+        allocationOpexInr: Number(saved.allocation_opex_inr),
+        donorName: saved.donor_name,
+        donorPhone: saved.donor_phone,
+        donorEmail: saved.donor_email,
+        companyName: saved.company_name,
+        submittedAt: saved.donor_details_submitted_at
+      };
+
+      let emailSent = false;
+      try {
+        const mailResult = await mailer.sendDonationConfirmation(donationPayload);
+        emailSent = Boolean(mailResult?.sent);
+      } catch (mailErr) {
+        console.error('[VKF Mail Error]', mailErr?.message || mailErr);
+      }
+
       return res.json({
         saved: true,
         storage: repo.storageMode,
+        emailSent,
         donation: {
-          id: saved.id,
-          orderId: saved.razorpay_order_id,
-          paymentId: saved.razorpay_payment_id,
-          projectCode: saved.project_code,
-          projectTitle: saved.project_title,
-          projectTheme: saved.project_theme_label,
-          amountInr: Number(saved.amount_inr),
-          donorName: saved.donor_name,
-          donorPhone: saved.donor_phone,
-          donorEmail: saved.donor_email,
-          companyName: saved.company_name,
-          submittedAt: saved.donor_details_submitted_at
+          id: donationPayload.id,
+          orderId: donationPayload.orderId,
+          paymentId: donationPayload.paymentId,
+          projectCode: donationPayload.projectCode,
+          projectTitle: donationPayload.projectTitle,
+          projectTheme: donationPayload.projectTheme,
+          amountInr: donationPayload.amountInr,
+          donorName: donationPayload.donorName,
+          donorPhone: donationPayload.donorPhone,
+          donorEmail: donationPayload.donorEmail,
+          companyName: donationPayload.companyName,
+          submittedAt: donationPayload.submittedAt
         }
       });
     } catch (err) {
