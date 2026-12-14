@@ -55,11 +55,14 @@ window.VKFPayments = {
     49: 'pl_UBtD7PLdGGx5Di',
     50: 'pl_UBtEenaxnM56q7'
   },
-  verified: false,
+  verified: true,
   qrImage: null,
   qrPayeeName: null,
-  bank: null
-  /* bank: {
-    beneficiary: "", bankName: "", accountNumber: "", ifsc: "", branch: ""
-  } */
+  bank: {
+    beneficiary: 'VKF Vision Karnataka Foundation',
+    bankName: 'YES Bank',
+    accountNumber: '120488700000131',
+    ifsc: 'YESB0001204',
+    branch: 'Sadashivanagar Branch'
+  }
 };
