@@ -18,7 +18,17 @@ window.VKFPayments = {
     12: 'pl_UBrp5DmcCReib0',
     13: 'pl_UBrqzaBEUdqgfM',
     14: 'pl_UBrsnSGox2zE6c',
-    15: 'pl_UBruesAl96HAeT'
+    15: 'pl_UBruesAl96HAeT',
+    16: 'pl_UBrxGHfvts5HsJ',
+    17: 'pl_UBrzSD44GpNpg1',
+    18: 'pl_UBs15XSHwCJqA1',
+    19: 'pl_UBs4p4QkGNJhAh',
+    20: 'pl_UBs98KYxcARugb',
+    21: 'pl_UBsB1QQkevt2aZ',
+    22: 'pl_UBsCZ5c6pBuYJL',
+    23: 'pl_UBsEPVOUcPGlbc',
+    24: 'pl_UBsFzkks64966v',
+    25: 'pl_UBsHu00zYzWg94'
   },
   verified: false,
   qrImage: null,
